@@ -5,8 +5,8 @@ struct TimerView: View {
 
     var body: some View {
         Text(formatClock(seconds))
-            .font(.system(.title3, design: .monospaced))
-            .foregroundStyle(.secondary)
+            .font(Theme.number)
+            .foregroundStyle(Theme.text)
             .accessibilityLabel("Time \(seconds / 60) minutes \(seconds % 60) seconds")
     }
 }

@@ -23,13 +23,20 @@ struct CellView: View, Equatable {
             content
         }
         .frame(width: size, height: size)
+        .overlay {
+            // Keeps the selected cell distinct from the bronze wash of
+            // same-digit cells on cream; clear in dark mode.
+            if isSelected && !cell.isWrong {
+                Rectangle().strokeBorder(Theme.bronzeEdge, lineWidth: 1.5)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             // A shape cue as well as colour, so mistakes don't rely on seeing red.
             if cell.isWrong {
                 Image(systemName: "xmark")
                     .font(.system(size: size * 0.2, weight: .bold))
-                    .foregroundStyle(.red)
-                    .padding(size * 0.06)
+                    .foregroundStyle(Theme.terracotta)
+                    .padding(size * 0.08)
             }
         }
         .contentShape(Rectangle())
@@ -43,26 +50,31 @@ struct CellView: View, Equatable {
     private var content: some View {
         if let value = cell.value {
             Text("\(value)")
-                .font(.system(size: size * 0.55, weight: cell.isGiven ? .bold : .regular))
+                .font(Theme.jost(fixed: size * 0.6, cell.isGiven ? .semibold : .medium))
                 .foregroundStyle(digitColor)
         } else if !cell.pencilMarks.isEmpty {
-            PencilMarksView(marks: cell.pencilMarks, fontSize: size * 0.26)
+            PencilMarksView(
+                marks: cell.pencilMarks,
+                cellSize: size,
+                color: isSelected ? Theme.onBronze : Theme.textSecondary
+            )
         }
     }
 
     private var backgroundColor: Color {
-        if cell.isWrong { return Color.red.opacity(isSelected ? 0.25 : 0.12) }
-        if isSelected { return Color.accentColor.opacity(0.35) }
-        if isSameValue { return Color.accentColor.opacity(0.22) }
-        if isHighlighted { return Color.accentColor.opacity(0.10) }
-        return Color(.systemBackground)
+        if cell.isWrong { return Theme.terracotta.opacity(isSelected ? 0.3 : 0.14) }
+        if isSelected { return Theme.bronze }
+        if isSameValue { return Theme.cellSameValue }
+        if isHighlighted { return Theme.cellPeer }
+        return Theme.card
     }
 
     private var digitColor: Color {
-        if cell.isWrong { return .red }
-        if cell.isHint { return .green }
-        if cell.isGiven { return Color(.label) }
-        return .accentColor
+        if cell.isWrong { return Theme.terracotta }
+        if isSelected { return Theme.onBronze }
+        if cell.isHint { return Theme.olive }
+        if cell.isGiven { return Theme.text }
+        return Theme.bronzeText
     }
 
     private var accessibilityDescription: String {
@@ -81,22 +93,25 @@ struct CellView: View, Equatable {
 
 private struct PencilMarksView: View {
     let marks: Set<Int>
-    let fontSize: CGFloat
+    let cellSize: CGFloat
+    let color: Color
 
     var body: some View {
-        Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+        // Fixed slots: Jost's tall line height would otherwise push three
+        // rows of notes past the cell's edges.
+        let slot = (cellSize - 4) / 3
+        VStack(spacing: 0) {
             ForEach(0..<3, id: \.self) { row in
-                GridRow {
+                HStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { col in
                         let digit = row * 3 + col + 1
                         Text(marks.contains(digit) ? "\(digit)" : " ")
-                            .font(.system(size: fontSize))
-                            .foregroundStyle(Color(.secondaryLabel))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .font(Theme.jost(fixed: cellSize * 0.27, .medium))
+                            .foregroundStyle(color)
+                            .frame(width: slot, height: slot)
                     }
                 }
             }
         }
-        .padding(2)
     }
 }

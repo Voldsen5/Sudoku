@@ -13,40 +13,19 @@ struct GameView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 16) {
-                // Header
-                ZStack {
-                    MistakeView(count: vm.gameState.mistakeCount)
+            Theme.background.ignoresSafeArea()
 
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(vm.gameState.difficulty.displayName)
-                                .font(.headline)
-                            TimerView(seconds: vm.gameState.elapsedSeconds)
-                        }
-                        Spacer()
-                        Button {
-                            vm.togglePause()
-                        } label: {
-                            Image(systemName: vm.gameState.status == .paused ? "play.circle" : "pause.circle")
-                                .font(.title2)
-                        }
-                        .accessibilityLabel(vm.gameState.status == .paused ? "Resume" : "Pause")
-                    }
-                }
-                .padding(.horizontal)
+            VStack(spacing: 16) {
+                header
+                    .padding(.horizontal)
 
                 BoardView(vm: vm)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 8)
                     .blur(radius: vm.gameState.status == .paused ? 18 : 0)
                     .accessibilityLabel("Sudoku board")
 
                 if let message = vm.hintMessage {
-                    Label(message, systemImage: "lightbulb.fill")
-                        .font(.subheadline)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .glassSurface(cornerRadius: 12, tint: .yellow.opacity(0.25))
+                    HintBanner(message: message)
                         .padding(.horizontal)
                         .transition(.opacity)
                 }
@@ -57,11 +36,10 @@ struct GameView: View {
 
                 Spacer()
             }
-            .padding(.top)
+            .padding(.top, 8)
             .animation(.easeInOut(duration: 0.2), value: vm.hintMessage)
             .accessibilityHidden(isOverlayShown)
-            .navigationTitle("Sudoku")
-            .navigationBarTitleDisplayMode(.inline)
+            .brandNavigationTitle(vm.gameState.difficulty.displayName)
             .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -77,24 +55,24 @@ struct GameView: View {
                 }
             }
 
-            // Paused overlay
             if vm.gameState.status == .paused {
-                Color.black.opacity(0.55)
+                Theme.background.opacity(0.55)
                     .ignoresSafeArea()
-                VStack(spacing: 16) {
-                    Text("Paused")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(.white)
+                OverlayCard {
+                    Starburst(lineWidth: 2.5)
+                        .foregroundStyle(Theme.bronzeText)
+                        .frame(width: 56, height: 56)
+                    BrandTitle(word: "Paused", size: 34, style: .largeTitle)
+                    TimerView(seconds: vm.gameState.elapsedSeconds)
                     Button("Resume") { vm.togglePause() }
-                        .prominentButtonStyle()
+                        .buttonStyle(.bronze)
                 }
             }
 
-            // Win overlay
             if vm.gameState.status == .won {
                 Color.black.opacity(0.4)
                     .ignoresSafeArea()
-                WinPopup(
+                WinCard(
                     seconds: vm.gameState.elapsedSeconds,
                     isNewBestTime: vm.isNewBestTime,
                     streak: StatsStore.load().currentStreak,
@@ -103,34 +81,28 @@ struct GameView: View {
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
             }
 
-            // Game over overlay
             if vm.gameState.status == .lost {
-                Color.black.opacity(0.7)
+                Color.black.opacity(0.5)
                     .ignoresSafeArea()
-                VStack(spacing: 16) {
-                    Text("Game Over")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(.white)
+                OverlayCard {
+                    Image(systemName: "heart.slash")
+                        .font(.system(size: 44, weight: .medium))
+                        .foregroundStyle(Theme.terracotta)
+                        .accessibilityHidden(true)
+                    BrandTitle(word: "Game over", size: 34, style: .largeTitle)
                     Text("\(GameState.maxMistakes) mistakes — better luck next time!")
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.center)
                     Button("Try Again") { dismiss() }
-                        .prominentButtonStyle()
-                        .tint(.red)
+                        .buttonStyle(.bronze)
                 }
-                .padding(.horizontal, 32)
             }
 
-            // Loading overlay
             if vm.isLoading {
-                Color(.systemBackground).opacity(0.85)
+                Theme.background.opacity(0.92)
                     .ignoresSafeArea()
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("Generating puzzle…")
-                        .foregroundStyle(.secondary)
-                }
+                LoadingView()
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35),
@@ -152,88 +124,126 @@ struct GameView: View {
             }
         }
     }
+
+    /// Time on the left, lives in the middle, pause on the right. The two
+    /// labels share a top edge so their eyebrows line up.
+    private var header: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Eyebrow("Time")
+                TimerView(seconds: vm.gameState.elapsedSeconds)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(spacing: 6) {
+                Eyebrow("Lives")
+                MistakeView(count: vm.gameState.mistakeCount)
+            }
+
+            Button {
+                vm.togglePause()
+            } label: {
+                Image(systemName: vm.gameState.status == .paused ? "play.fill" : "pause.fill")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.key)
+            .accessibilityLabel(vm.gameState.status == .paused ? "Resume" : "Pause")
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
 }
 
-/// A solid card (rather than text over a dimmed board) so the result and
-/// streak stay easy to read in both light and dark mode.
-private struct WinPopup: View {
-    let seconds: Int
-    let isNewBestTime: Bool
-    let streak: Int
-    let onNewGame: () -> Void
+/// The explanation for the last hint, edged in olive like hinted digits.
+private struct HintBanner: View {
+    let message: String
 
     var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(.green)
-                .accessibilityHidden(true)
+        Label {
+            Text(message)
+                .foregroundStyle(Theme.text)
+        } icon: {
+            Image(systemName: "lightbulb.fill")
+                .foregroundStyle(Theme.olive)
+        }
+        .font(.subheadline)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: .rect(cornerRadius: Theme.tileRadius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.tileRadius).strokeBorder(Theme.olive, lineWidth: 1.5))
+    }
+}
 
-            Text("Puzzle Solved!")
-                .font(.title.bold())
+/// A solid atomic card over the board (rather than text over a dimmed board),
+/// so it stays easy to read in both light and dark mode.
+private struct OverlayCard<Content: View>: View {
+    @ViewBuilder let content: Content
 
-            HStack(spacing: 12) {
-                StatTile(title: "Time", value: formatClock(seconds), systemImage: "clock")
-                StatTile(title: "Win streak", value: "\(streak)", systemImage: "flame.fill")
-            }
-
-            if isNewBestTime {
-                Label("New best time!", systemImage: "trophy.fill")
-                    .font(.headline)
-                    .foregroundStyle(.orange)
-            }
-
-            Button(action: onNewGame) {
-                Text("New Game")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .prominentButtonStyle()
+    var body: some View {
+        VStack(spacing: 18) {
+            content
         }
         .padding(28)
         .frame(maxWidth: 340)
-        .background(
-            RoundedRectangle(cornerRadius: 28)
-                .fill(Color.popupBackground)
-                .strokeBorder(Color(.separator), lineWidth: 0.5)
-                .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
-        )
+        .atomicCard()
+        .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
         .padding(.horizontal, 24)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
 }
 
-private struct StatTile: View {
-    let title: String
-    let value: String
-    let systemImage: String
+private struct WinCard: View {
+    let seconds: Int
+    let isNewBestTime: Bool
+    let streak: Int
+    let onNewGame: () -> Void
 
     var body: some View {
-        VStack(spacing: 4) {
-            Label(title, systemImage: systemImage)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.system(.title, design: .rounded).weight(.bold))
-                .monospacedDigit()
+        OverlayCard {
+            Starburst(lineWidth: 2.5)
+                .foregroundStyle(Theme.bronzeText)
+                .frame(width: 64, height: 64)
+
+            BrandTitle(word: "Solved", size: 34, style: .largeTitle)
+
+            HStack(spacing: 12) {
+                StatTile(title: "Time", value: formatClock(seconds))
+                StatTile(title: "Win streak", value: "\(streak)")
+            }
+
+            if isNewBestTime {
+                Label("New best time", systemImage: "trophy.fill")
+                    .font(Theme.jost(16, .semibold, relativeTo: .headline))
+                    .foregroundStyle(Theme.bronzeText)
+            }
+
+            Button(action: onNewGame) {
+                Text("New Game")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bronze)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.popupTile))
-        .accessibilityElement(children: .combine)
     }
 }
 
-private extension Color {
-    /// Pure black in dark mode would vanish against the dimmed board, so the
-    /// popup uses the raised greys iOS gives its own sheets.
-    static let popupBackground = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .secondarySystemBackground : .systemBackground
-    })
-    static let popupTile = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .tertiarySystemBackground : .secondarySystemBackground
-    })
+private struct LoadingView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var spinning = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Starburst(lineWidth: 2.5)
+                .foregroundStyle(Theme.bronzeText)
+                .frame(width: 56, height: 56)
+                .rotationEffect(.degrees(spinning ? 360 : 0))
+                .animation(reduceMotion ? nil : .linear(duration: 6).repeatForever(autoreverses: false), value: spinning)
+            Text("Generating puzzle…")
+                .font(Theme.jost(16, .medium, relativeTo: .subheadline))
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .onAppear { spinning = true }
+    }
 }
 
 private struct MistakeView: View {
@@ -246,10 +256,11 @@ private struct MistakeView: View {
                 let alive = i < livesRemaining
                 Image(systemName: alive ? "heart.fill" : "heart")
                     .font(.system(size: 18))
-                    .foregroundStyle(alive ? Color.red : Color(.tertiaryLabel))
+                    .foregroundStyle(alive ? Theme.terracotta : Theme.grainStrong)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(livesRemaining) of \(GameState.maxMistakes) lives left")
     }
 }
+

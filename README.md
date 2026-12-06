@@ -10,7 +10,7 @@ A polished, fully native **Sudoku game for iOS**, built from scratch in **SwiftU
 </p>
 
 <p align="center">
-  <em>Menu &nbsp;·&nbsp; Difficulty picker &nbsp;·&nbsp; Gameplay (same-number highlighting) &nbsp;·&nbsp; Paused (board blurred)</em>
+  <em>Menu &nbsp;·&nbsp; Difficulty picker &nbsp;·&nbsp; Gameplay (same-number highlighting, notes, a mistake) &nbsp;·&nbsp; Paused (board blurred)</em>
 </p>
 
 ## Features
@@ -23,6 +23,17 @@ A polished, fully native **Sudoku game for iOS**, built from scratch in **SwiftU
 - **Timer + full persistence** — the game auto-saves on exit *and* when backgrounded, so you can resume exactly where you left off, even after force-quitting.
 - **Stats** — best time per difficulty, total wins, and win streaks, all persisted locally.
 - **Feedback & polish** — haptics on entry / error / win, same-number highlighting, a blurred board while paused, and portrait lock.
+
+## Design: Atomic Bronze
+
+The app shares its visual language with Overload, a sibling training app: mid-century modern shapes on basalt and bronze. All tokens live in `Sudoku/Views/Theme.swift`, and views never use raw colours or fonts.
+
+- **Colour:** every token has a light value (cream ground, paper board, walnut text) and a dark value (basalt ground, walnut board, cream text); the app follows the system appearance. Bronze `#C9A45C` is the one accent. It is only 2:1 on cream, so it is used as a fill (the primary button, the selected cell, Notes when on) with dark ink and, in light mode, a deep-bronze edge. Bronze text uses `bronzeText`.
+- **Digits:** given digits are walnut/cream, your entries bronze, hinted digits olive, mistakes terracotta with an × so they don't rely on colour. Cells in the selected row, column and box get a sand tint; cells with the same digit get a bronze wash.
+- **Type:** Jost (bundled, SIL Open Font License) for titles, labels, buttons, the timer and the board's digits; San Francisco for body text. Titles are lowercase with a bronze period ("sudoku.", "medium.", "solved.").
+- **Shape:** the atomic card (radius 28 with a tight 8 at bottom leading) for the menu cards and overlays; the board uses the same shape scaled down. Keys are 14-point rounded paper keys; buttons are pills.
+- **Ornament:** the atomic starburst on the menu, the pause, win and loading screens.
+- **Native structure stays:** the navigation bar, alerts and back button are system components, tinted bronze through the accent colour.
 
 ## Architecture
 
