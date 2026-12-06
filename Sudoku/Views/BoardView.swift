@@ -40,7 +40,7 @@ struct BoardView: View {
                     }
                 }
 
-                // Grid lines overlay
+                // Inner grid lines; the outline is the board shape's own edge.
                 Canvas { ctx, size in
                     drawGrid(ctx: ctx, size: size)
                 }
@@ -49,6 +49,9 @@ struct BoardView: View {
                 .accessibilityHidden(true)
             }
             .frame(width: size, height: size)
+            .background(Theme.card)
+            .clipShape(Theme.boardShape)
+            .overlay(Theme.boardShape.strokeBorder(Theme.gridBox, lineWidth: 2.5))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
@@ -57,24 +60,21 @@ struct BoardView: View {
     private func drawGrid(ctx: GraphicsContext, size: CGSize) {
         let cell = size.width / 9
 
-        for i in 0...9 {
-            let x = CGFloat(i) * cell
-            let y = CGFloat(i) * cell
-            let isBox = i % 3 == 0
-            let width: CGFloat = isBox ? 2.5 : 0.5
-            let color = isBox ? Color(.label) : Color(.separator)
-
-            // Vertical
-            var vPath = Path()
-            vPath.move(to: CGPoint(x: x, y: 0))
-            vPath.addLine(to: CGPoint(x: x, y: size.height))
-            ctx.stroke(vPath, with: .color(color), lineWidth: width)
-
-            // Horizontal
-            var hPath = Path()
-            hPath.move(to: CGPoint(x: 0, y: y))
-            hPath.addLine(to: CGPoint(x: size.width, y: y))
-            ctx.stroke(hPath, with: .color(color), lineWidth: width)
+        // Cell lines first, so the box lines sit on top where they cross.
+        for isBox in [false, true] {
+            var path = Path()
+            for i in 1...8 where (i % 3 == 0) == isBox {
+                let offset = CGFloat(i) * cell
+                path.move(to: CGPoint(x: offset, y: 0))
+                path.addLine(to: CGPoint(x: offset, y: size.height))
+                path.move(to: CGPoint(x: 0, y: offset))
+                path.addLine(to: CGPoint(x: size.width, y: offset))
+            }
+            ctx.stroke(
+                path,
+                with: .color(isBox ? Theme.gridBox : Theme.gridCell),
+                lineWidth: isBox ? 2 : 0.75
+            )
         }
     }
 }

@@ -7,128 +7,46 @@ struct ContentView: View {
     @State private var showOverwriteAlert = false
     @State private var showDifficultyCards = false
     @State private var stats = StatsStore.load()
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 48
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                Spacer()
+            GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 28) {
+                    Spacer(minLength: 24)
 
-                VStack(spacing: 8) {
-                    Text("Sudoku")
-                        .font(.system(size: titleSize, weight: .bold, design: .rounded))
-                    Text("Fill the grid, one number at a time")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                    header
 
-                VStack(spacing: 12) {
-                    // Resume saved game
-                    if let saved = savedGame {
-                        let difficulty = Difficulty(rawValue: saved.difficulty) ?? .medium
-                        Button {
-                            let resumeVM = GameViewModel(difficulty: difficulty)
-                            resumeVM.resumeGame(from: saved)
-                            vm = resumeVM
-                            showGame = true
-                        } label: {
-                            VStack(spacing: 2) {
-                                Text("Resume Game")
-                                    .font(.title3.bold())
-                                HStack(spacing: 12) {
-                                    Text(difficulty.displayName)
-                                    Text(formatClock(saved.elapsedSeconds))
-                                        .monospaced()
-                                }
-                                .font(.caption)
-                                .opacity(0.85)
-                            }
-                            .frame(minWidth: 220, minHeight: 52)
+                    VStack(spacing: 14) {
+                        if let saved = savedGame {
+                            resumeCard(saved)
                         }
-                        .prominentButtonStyle()
-                        .tint(.green)
-                        .accessibilityLabel("Resume \(difficulty.displayName) game")
-                    }
 
-                    if !showDifficultyCards {
-                        Button {
-                            if savedGame != nil {
-                                showOverwriteAlert = true
-                            } else {
-                                withAnimation(pickerAnimation) {
-                                    showDifficultyCards = true
-                                }
-                            }
-                        } label: {
-                            Text("New Game")
-                                .font(.title3.bold())
-                                .frame(minWidth: 220, minHeight: 44)
-                        }
-                        .prominentButtonStyle()
-                        .alert("Abandon current game?", isPresented: $showOverwriteAlert) {
-                            Button("Abandon & Start New", role: .destructive) {
-                                GamePersistence.abandon()
-                                savedGame = nil
-                                stats = StatsStore.load()
-                                withAnimation(pickerAnimation) {
-                                    showDifficultyCards = true
-                                }
-                            }
-                            Button("Cancel", role: .cancel) {}
-                        } message: {
-                            Text(stats.currentStreak > 0
-                                 ? "Your unfinished game will be discarded and counted as a loss, ending your \(stats.currentStreak)-game win streak."
-                                 : "Your unfinished game will be discarded and counted as a loss.")
+                        if !showDifficultyCards {
+                            newGameButton
                         }
                     }
-                }
 
-                // Difficulty cards
-                if showDifficultyCards {
-                    GlassGroup(spacing: 10) {
-                        VStack(spacing: 10) {
-                            Text("Choose difficulty")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-
-                            ForEach(Difficulty.allCases) { difficulty in
-                                DifficultyCard(difficulty: difficulty) {
-                                    startNewGame(difficulty: difficulty)
-                                }
-                            }
-
-                            Button {
-                                withAnimation(pickerAnimation) {
-                                    showDifficultyCards = false
-                                }
-                            } label: {
-                                Text("Cancel")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.top, 4)
-                        }
+                    if showDifficultyCards {
+                        difficultyPicker
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     }
-                    .padding(.horizontal, 32)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                }
 
-                Spacer()
+                    Spacer(minLength: 24)
 
-                if stats.totalWins > 0 {
-                    HStack(spacing: 16) {
-                        Label("\(stats.totalWins) won", systemImage: "checkmark.seal")
-                        Label("Streak \(stats.currentStreak)", systemImage: "flame")
-                        Label("Best streak \(stats.bestStreak)", systemImage: "trophy")
+                    if stats.totalWins > 0 {
+                        statsRow
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 12)
                 }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+                .frame(maxWidth: 480, minHeight: geo.size.height)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
-            .background(backdrop)
+            .scrollBounceBehavior(.basedOnSize)
+            }
+            .background(Theme.background.ignoresSafeArea())
             .onAppear {
                 savedGame = GamePersistence.load()
                 stats = StatsStore.load()
@@ -143,20 +61,133 @@ struct ContentView: View {
                 }
             }
         }
+        .tint(Theme.bronzeText)
+    }
+
+    private var header: some View {
+        VStack(spacing: 14) {
+            Starburst(lineWidth: 2.5)
+                .foregroundStyle(Theme.bronzeText)
+                .frame(width: 72, height: 72)
+            BrandTitle(word: "Sudoku", size: 52, style: .largeTitle)
+            Text("Fill the grid, one number at a time")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    /// The game in progress, raised and edged in bronze: the main action
+    /// whenever there is one.
+    private func resumeCard(_ saved: SavedGame) -> some View {
+        let difficulty = Difficulty(rawValue: saved.difficulty) ?? .medium
+        return Button {
+            let resumeVM = GameViewModel(difficulty: difficulty)
+            resumeVM.resumeGame(from: saved)
+            vm = resumeVM
+            showGame = true
+        } label: {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Eyebrow("In progress · \(difficulty.displayName)")
+                    Text("Resume game")
+                        .font(Theme.jost(24, .bold, relativeTo: .title2))
+                        .foregroundStyle(Theme.text)
+                    Text(formatClock(saved.elapsedSeconds))
+                        .font(Theme.number)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "play.fill")
+                    .font(.title3)
+                    .foregroundStyle(Theme.onBronze)
+                    .frame(width: 52, height: 52)
+                    .background(Theme.bronze, in: .circle)
+                    .overlay(Circle().strokeBorder(Theme.bronzeEdge, lineWidth: 1.5))
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .atomicCard(fill: Theme.cardRaised, edge: Theme.bronzeText, lineWidth: 1.5)
+        }
+        .buttonStyle(PressableCardStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Resume \(difficulty.displayName) game, \(formatClock(saved.elapsedSeconds))")
+    }
+
+    @ViewBuilder
+    private var newGameButton: some View {
+        let button = Button {
+            if savedGame != nil {
+                showOverwriteAlert = true
+            } else {
+                withAnimation(pickerAnimation) {
+                    showDifficultyCards = true
+                }
+            }
+        } label: {
+            Text("New Game")
+                .frame(maxWidth: .infinity)
+        }
+        .alert("Abandon current game?", isPresented: $showOverwriteAlert) {
+            Button("Abandon & Start New", role: .destructive) {
+                GamePersistence.abandon()
+                savedGame = nil
+                stats = StatsStore.load()
+                withAnimation(pickerAnimation) {
+                    showDifficultyCards = true
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(stats.currentStreak > 0
+                 ? "Your unfinished game will be discarded and counted as a loss, ending your \(stats.currentStreak)-game win streak."
+                 : "Your unfinished game will be discarded and counted as a loss.")
+        }
+
+        // One bronze action per screen: with a game to resume, New Game steps back.
+        if savedGame != nil {
+            button.buttonStyle(.outline)
+        } else {
+            button.buttonStyle(.bronze)
+        }
+    }
+
+    private var difficultyPicker: some View {
+        VStack(spacing: 12) {
+            Eyebrow("Choose difficulty")
+
+            ForEach(Difficulty.allCases) { difficulty in
+                DifficultyCard(difficulty: difficulty) {
+                    startNewGame(difficulty: difficulty)
+                }
+            }
+
+            Button("Cancel") {
+                withAnimation(pickerAnimation) {
+                    showDifficultyCards = false
+                }
+            }
+            .font(Theme.jost(16, .semibold, relativeTo: .subheadline))
+            .foregroundStyle(Theme.bronzeText)
+            .frame(minHeight: 44)
+        }
+    }
+
+    private var statsRow: some View {
+        HStack(spacing: 0) {
+            StatFigure(value: "\(stats.totalWins)", label: "Won")
+            Divider().overlay(Theme.grain)
+            StatFigure(value: "\(stats.currentStreak)", label: "Streak")
+            Divider().overlay(Theme.grain)
+            StatFigure(value: "\(stats.bestStreak)", label: "Best streak")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 16)
+        .atomicCard()
     }
 
     private var pickerAnimation: Animation {
         reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35)
-    }
-
-    /// A soft colour wash gives the glass buttons and cards something to refract.
-    private var backdrop: some View {
-        LinearGradient(
-            colors: [Color.accentColor.opacity(0.18), Color(.systemBackground), Color.green.opacity(0.12)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
     }
 
     private func startNewGame(difficulty: Difficulty) {
@@ -169,47 +200,68 @@ struct ContentView: View {
     }
 }
 
+private struct StatFigure: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(Theme.number)
+                .foregroundStyle(Theme.text)
+            Eyebrow(label)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct DifficultyCard: View {
     let difficulty: Difficulty
     let onSelect: () -> Void
 
     var body: some View {
         Button(action: onSelect) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(difficulty.displayName)
-                        .font(.headline)
-                        .foregroundStyle(Color(.label))
+                        .font(Theme.jost(21, .bold, relativeTo: .title3))
+                        .foregroundStyle(Theme.text)
                     Text(difficulty.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
                     if let best = StatsStore.bestSeconds(for: difficulty) {
-                        Label(formatClock(best), systemImage: "trophy")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        Eyebrow("Best \(formatClock(best))")
+                            .padding(.top, 4)
                             .accessibilityLabel("Best time \(formatClock(best))")
                     }
                 }
-                Spacer()
-                Text(difficulty.badge)
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(badgeColor.opacity(0.15))
-                    .foregroundStyle(badgeColor)
-                    .clipShape(Capsule())
+                Spacer(minLength: 0)
+                Chip(text: difficulty.badge, color: badgeColor)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .glassSurface(cornerRadius: 14, interactive: true)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .atomicCard()
         }
+        .buttonStyle(PressableCardStyle())
     }
 
     private var badgeColor: Color {
         switch difficulty {
-        case .easy:   return .green
-        case .medium: return .accentColor
-        case .hard:   return .red
+        case .easy:   return Theme.olive
+        case .medium: return Theme.bronzeText
+        case .hard:   return Theme.terracotta
         }
+    }
+}
+
+/// A card that is itself a button: it sinks slightly while pressed.
+private struct PressableCardStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .contentShape(Theme.cardShape)
     }
 }

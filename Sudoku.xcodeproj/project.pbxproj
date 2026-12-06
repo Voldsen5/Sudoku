@@ -25,7 +25,10 @@
 		AA000016 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA100016 /* Assets.xcassets */; };
 		AA000017 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100017 /* Haptics.swift */; };
 		AA000030 /* LogicSolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100030 /* LogicSolver.swift */; };
-		AA000031 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100031 /* Glass.swift */; };
+		AA000031 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100031 /* Theme.swift */; };
+		AA000040 /* Jost-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA100040 /* Jost-Medium.ttf */; };
+		AA000041 /* Jost-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA100041 /* Jost-SemiBold.ttf */; };
+		AA000042 /* Jost-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA100042 /* Jost-Bold.ttf */; };
 		AA000018 /* StatsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100018 /* StatsStore.swift */; };
 		AA000020 /* SudokuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100020 /* SudokuTests.swift */; };
 /* End PBXBuildFile section */
@@ -59,7 +62,11 @@
 		AA100016 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA100017 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		AA100030 /* LogicSolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogicSolver.swift; sourceTree = "<group>"; };
-		AA100031 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		AA100031 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		AA100040 /* Jost-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Jost-Medium.ttf; sourceTree = "<group>"; };
+		AA100041 /* Jost-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Jost-SemiBold.ttf; sourceTree = "<group>"; };
+		AA100042 /* Jost-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Jost-Bold.ttf; sourceTree = "<group>"; };
+		AA100043 /* Jost-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Jost-OFL.txt"; sourceTree = "<group>"; };
 		AA100018 /* StatsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsStore.swift; sourceTree = "<group>"; };
 		AA100020 /* SudokuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SudokuTests.swift; sourceTree = "<group>"; };
 		AAPROD001 /* Sudoku.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sudoku.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -85,6 +92,7 @@
 				AAGROUP03 /* Services */,
 				AAGROUP04 /* ViewModels */,
 				AAGROUP06 /* Views */,
+				AAGROUP07 /* Resources */,
 			);
 			path = Sudoku;
 			sourceTree = "<group>";
@@ -138,7 +146,7 @@
 				AA100012 /* CellView.swift */,
 				AA100013 /* NumberPadView.swift */,
 				AA100014 /* TimerView.swift */,
-				AA100031 /* Glass.swift */,
+				AA100031 /* Theme.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -150,6 +158,25 @@
 				AAPROD002 /* SudokuTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		AAGROUP07 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AAGROUP08 /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AAGROUP08 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				AA100040 /* Jost-Medium.ttf */,
+				AA100041 /* Jost-SemiBold.ttf */,
+				AA100042 /* Jost-Bold.ttf */,
+				AA100043 /* Jost-OFL.txt */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -247,7 +274,7 @@
 				AA000015 /* GamePersistence.swift in Sources */,
 				AA000017 /* Haptics.swift in Sources */,
 				AA000030 /* LogicSolver.swift in Sources */,
-				AA000031 /* Glass.swift in Sources */,
+				AA000031 /* Theme.swift in Sources */,
 				AA000018 /* StatsStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -268,6 +295,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA000016 /* Assets.xcassets in Resources */,
+				AA000040 /* Jost-Medium.ttf in Resources */,
+				AA000041 /* Jost-SemiBold.ttf in Resources */,
+				AA000042 /* Jost-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

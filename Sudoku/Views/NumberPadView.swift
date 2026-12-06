@@ -2,51 +2,38 @@ import SwiftUI
 
 struct NumberPadView: View {
     let vm: GameViewModel
-    @ScaledMetric(relativeTo: .title2) private var keyHeight: CGFloat = 56
+    @ScaledMetric(relativeTo: .title2) private var keyHeight: CGFloat = 58
 
     var body: some View {
-        GlassGroup(spacing: 4) {
-            VStack(spacing: 12) {
-                HStack(spacing: 6) {
-                    ForEach(1...9, id: \.self) { digit in
-                        digitKey(digit)
-                    }
+        VStack(spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach(1...9, id: \.self) { digit in
+                    digitKey(digit)
                 }
+            }
 
-                HStack(spacing: 8) {
-                    ActionButton(
-                        title: "Undo",
-                        systemImage: "arrow.uturn.backward",
-                        tint: vm.canUndo ? Color(.label) : Color(.tertiaryLabel),
-                        action: vm.undo
-                    )
+            HStack(spacing: 8) {
+                ToolKey(title: "Undo", systemImage: "arrow.uturn.backward", action: vm.undo)
                     .disabled(!vm.canUndo)
 
-                    ActionButton(
-                        title: "Erase",
-                        systemImage: "delete.left",
-                        tint: Color(.label),
-                        action: vm.erase
-                    )
+                ToolKey(title: "Erase", systemImage: "delete.left", action: vm.erase)
 
-                    ActionButton(
-                        title: "Notes",
-                        systemImage: vm.gameState.isPencilMode ? "pencil.circle.fill" : "pencil.circle",
-                        tint: vm.gameState.isPencilMode ? Color.accentColor : Color(.label),
-                        glassTint: vm.gameState.isPencilMode ? Color.accentColor.opacity(0.3) : nil,
-                        action: vm.togglePencilMode
-                    )
-                    .accessibilityValue(vm.gameState.isPencilMode ? "On" : "Off")
+                ToolKey(
+                    title: "Notes",
+                    systemImage: vm.gameState.isPencilMode ? "pencil.circle.fill" : "pencil.circle",
+                    isOn: vm.gameState.isPencilMode,
+                    action: vm.togglePencilMode
+                )
+                .accessibilityValue(vm.gameState.isPencilMode ? "On" : "Off")
 
-                    ActionButton(
-                        title: "Hint (\(vm.gameState.hintsRemaining))",
-                        systemImage: "lightbulb",
-                        tint: vm.gameState.hintsRemaining > 0 ? Color.accentColor : Color(.tertiaryLabel),
-                        action: vm.useHint
-                    )
-                    .disabled(vm.gameState.hintsRemaining == 0)
-                    .accessibilityLabel("Hint, \(vm.gameState.hintsRemaining) left")
-                }
+                ToolKey(
+                    title: "Hint (\(vm.gameState.hintsRemaining))",
+                    systemImage: "lightbulb",
+                    iconColor: Theme.olive,
+                    action: vm.useHint
+                )
+                .disabled(vm.gameState.hintsRemaining == 0)
+                .accessibilityLabel("Hint, \(vm.gameState.hintsRemaining) left")
             }
         }
         .padding(.horizontal)
@@ -62,42 +49,48 @@ struct NumberPadView: View {
         } label: {
             VStack(spacing: 0) {
                 Text("\(digit)")
-                    .font(.title2.weight(.semibold))
+                    .font(Theme.jost(26, .semibold, relativeTo: .title2))
                 Text("\(remaining)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(Theme.jost(11, .medium, relativeTo: .caption2).monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
             }
             .frame(maxWidth: .infinity, minHeight: keyHeight)
-            .glassSurface(cornerRadius: 10, interactive: true)
         }
-        .foregroundStyle(Color(.label))
+        .buttonStyle(.key)
         .disabled(remaining == 0)
-        .opacity(remaining == 0 ? 0.3 : 1)
+        .opacity(remaining == 0 ? 0.4 : 1)
         .accessibilityLabel(remaining == 0 ? "\(digit), all placed" : "\(digit), \(remaining) left")
     }
 }
 
-private struct ActionButton: View {
+/// Undo, Erase, Notes and Hint: an icon over a Jost label on a key.
+private struct ToolKey: View {
     let title: String
     let systemImage: String
-    var tint: Color
-    var glassTint: Color? = nil
+    var isOn = false
+    var iconColor: Color? = nil
     let action: () -> Void
-    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 52
+    @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 54
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
-                    .font(.body)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(iconStyle)
                 Text(title)
-                    .font(.caption2.weight(.medium))
+                    .font(Theme.jost(12, .semibold, relativeTo: .caption2))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: height)
-            .glassSurface(cornerRadius: 10, tint: glassTint, interactive: true)
         }
-        .foregroundStyle(tint)
+        .buttonStyle(.key(isOn: isOn))
+    }
+
+    private var iconStyle: Color {
+        guard isEnabled, !isOn, let iconColor else { return isOn ? Theme.onBronze : (isEnabled ? Theme.text : Theme.grainStrong) }
+        return iconColor
     }
 }
