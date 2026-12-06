@@ -60,6 +60,7 @@ struct NumberPadView: View {
         .disabled(remaining == 0)
         .opacity(remaining == 0 ? 0.4 : 1)
         .accessibilityLabel(remaining == 0 ? "\(digit), all placed" : "\(digit), \(remaining) left")
+        .accessibilityIdentifier("digit-\(digit)")
     }
 }
 

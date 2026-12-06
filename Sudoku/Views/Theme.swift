@@ -154,6 +154,7 @@ struct Eyebrow: View {
             .textCase(.uppercase)
             .tracking(1.9)
             .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
