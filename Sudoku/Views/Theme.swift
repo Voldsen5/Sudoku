@@ -322,7 +322,7 @@ struct KeyButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.keyRadius, style: .continuous)
         configuration.label
-            .foregroundStyle(isOn ? Theme.onBronze : (isEnabled ? Theme.text : Theme.grainStrong))
+            .foregroundStyle(isOn ? Theme.onBronze : (isEnabled ? Theme.text : Theme.textSecondary))
             .background(fill(pressed: configuration.isPressed), in: shape)
             .overlay(shape.strokeBorder(edge(pressed: configuration.isPressed), lineWidth: isOn ? 1.5 : 1))
             .scaleEffect(configuration.isPressed ? 0.95 : 1)

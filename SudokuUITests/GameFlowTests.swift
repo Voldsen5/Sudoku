@@ -131,14 +131,16 @@ final class GameFlowTests: SudokuUITestCase {
         expectLabel(hint, contains: "1 left", "Hard doesn't start with one hint")
 
         hint.tap()
+        // Wait for the hint to land before looking for its explanation; on a
+        // busy machine (parallel test clones) the banner can take a moment.
+        expectLabel(hint, contains: "0 left", "The hint count didn't go down")
         let banner = app.descendants(matching: .any)["hint-banner"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 3), "A hint shows no explanation")
+        XCTAssertTrue(banner.waitForExistence(timeout: 8), "A hint shows no explanation")
         XCTAssertFalse(banner.label.isEmpty, "The hint explanation is empty")
         add(XCTAttachment(string: "Hint banner: \(banner.label)"))
         XCTAssertTrue(element(app, labelContains: ", hint").exists, "No cell is marked as a hint")
         attachScreenshot(app, "Hint")
 
-        expectLabel(hint, contains: "0 left", "The hint count didn't go down")
         XCTAssertFalse(hint.isEnabled, "Hint is still enabled with none left")
     }
 

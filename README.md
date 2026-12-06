@@ -61,21 +61,23 @@ Sudoku/
 | Language | Swift 5 |
 | UI | SwiftUI |
 | Architecture | MVVM |
-| Min. iOS | 16.0 |
+| Platform | iPhone |
+| Min. iOS | 17.0 |
 | Persistence | `UserDefaults` + `Codable` |
 | Testing | XCTest |
 | Dependencies | None |
 
 ## Testing
 
-Unit tests cover the solver (valid completion + rejection of unsolvable boards), the generator (unique solution across all difficulties), and the view-model game logic (pencil marks, hints).
+**Unit tests** (`SudokuTests`) cover the solver, the generator (unique solutions at every difficulty), the logic grader, and the view-model game logic: lives, notes, hints, undo, save and resume, and stats.
+
+**UI tests** (`SudokuUITests`) play the app end to end like a person: they read the board through VoiceOver's labels, solve it, and tap cells and keys. They cover winning, losing on three mistakes, notes/erase/undo, hints, pause, backgrounding, and save and resume across relaunches. Apple's accessibility audit runs on every screen, and the layout is checked at the default and the largest text size. Debug builds accept `-ui-testing -ui-reset` so each test starts from an empty, separate store.
 
 ```bash
 xcodebuild test \
   -project Sudoku.xcodeproj \
   -scheme Sudoku \
-  -sdk iphonesimulator \
-  -destination 'platform=iOS Simulator,name=iPhone 15'
+  -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 ## Getting started
