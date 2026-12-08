@@ -18,27 +18,32 @@ struct GameView: View {
             VStack(spacing: 16) {
                 header
                     .padding(.horizontal)
+                    .accessibilityHidden(isOverlayShown)
 
                 BoardView(vm: vm)
                     .padding(.horizontal, 8)
                     .blur(radius: vm.gameState.status == .paused ? 18 : 0)
+                    // A container, so each cell keeps its own label.
+                    .accessibilityElement(children: .contain)
                     .accessibilityLabel("Sudoku board")
+                    .accessibilityHidden(isOverlayShown)
 
                 if let message = vm.hintMessage {
                     HintBanner(message: message)
                         .padding(.horizontal)
+                        .accessibilityHidden(isOverlayShown)
                         .transition(.opacity)
                 }
 
                 if vm.gameState.status == .playing || vm.gameState.status == .paused {
                     NumberPadView(vm: vm)
+                        .accessibilityHidden(isOverlayShown)
                 }
 
                 Spacer()
             }
             .padding(.top, 8)
             .animation(.easeInOut(duration: 0.2), value: vm.hintMessage)
-            .accessibilityHidden(isOverlayShown)
             .brandNavigationTitle(vm.gameState.difficulty.displayName)
             .navigationBarBackButtonHidden(true)
             .toolbar {
@@ -133,12 +138,16 @@ struct GameView: View {
                 Eyebrow("Time")
                 TimerView(seconds: vm.gameState.elapsedSeconds)
             }
+            .accessibilityElement(children: .combine)
             .frame(maxWidth: .infinity, alignment: .leading)
 
+            // One element, at least 44 points tall like the pause key beside it.
             VStack(spacing: 6) {
                 Eyebrow("Lives")
                 MistakeView(count: vm.gameState.mistakeCount)
             }
+            .frame(minWidth: 88, minHeight: 44, alignment: .top)
+            .accessibilityElement(children: .combine)
 
             Button {
                 vm.togglePause()
@@ -151,6 +160,11 @@ struct GameView: View {
             .accessibilityLabel(vm.gameState.status == .paused ? "Resume" : "Pause")
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        // Like the number pad, the header stops growing at the first
+        // accessibility size so the board keeps its width; the time and
+        // lives show the large content viewer on a long press instead.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityShowsLargeContentViewer()
     }
 }
 
@@ -171,6 +185,8 @@ private struct HintBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: .rect(cornerRadius: Theme.tileRadius))
         .overlay(RoundedRectangle(cornerRadius: Theme.tileRadius).strokeBorder(Theme.olive, lineWidth: 1.5))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("hint-banner")
     }
 }
 

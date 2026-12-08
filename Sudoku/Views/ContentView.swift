@@ -93,6 +93,7 @@ struct ContentView: View {
                     Text("Resume game")
                         .font(Theme.jost(24, .bold, relativeTo: .title2))
                         .foregroundStyle(Theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(formatClock(saved.elapsedSeconds))
                         .font(Theme.number)
                         .foregroundStyle(Theme.textSecondary)

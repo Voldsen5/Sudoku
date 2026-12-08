@@ -38,7 +38,8 @@ struct NumberPadView: View {
         }
         .padding(.horizontal)
         // The pad has a fixed nine-across layout; beyond this size the digits
-        // would no longer fit, so cap scaling here.
+        // would no longer fit, so cap scaling here. Each key shows the large
+        // content viewer on a long press instead.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
@@ -60,6 +61,8 @@ struct NumberPadView: View {
         .disabled(remaining == 0)
         .opacity(remaining == 0 ? 0.4 : 1)
         .accessibilityLabel(remaining == 0 ? "\(digit), all placed" : "\(digit), \(remaining) left")
+        .accessibilityIdentifier("digit-\(digit)")
+        .accessibilityShowsLargeContentViewer()
     }
 }
 
@@ -87,10 +90,11 @@ private struct ToolKey: View {
             .frame(maxWidth: .infinity, minHeight: height)
         }
         .buttonStyle(.key(isOn: isOn))
+        .accessibilityShowsLargeContentViewer()
     }
 
     private var iconStyle: Color {
-        guard isEnabled, !isOn, let iconColor else { return isOn ? Theme.onBronze : (isEnabled ? Theme.text : Theme.grainStrong) }
+        guard isEnabled, !isOn, let iconColor else { return isOn ? Theme.onBronze : (isEnabled ? Theme.text : Theme.textSecondary) }
         return iconColor
     }
 }
