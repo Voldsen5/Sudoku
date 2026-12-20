@@ -270,6 +270,19 @@ extension View {
     }
 }
 
+extension ToolbarContent {
+    /// Drops the glass bubble iOS 26 draws behind bar buttons: its shine and
+    /// shadow clash with the flat cards. Earlier versions don't draw one.
+    @ToolbarContentBuilder
+    func withoutGlassBubble() -> some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
+    }
+}
+
 /// The primary action: a bronze pill. Use one per screen.
 struct BronzeButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled

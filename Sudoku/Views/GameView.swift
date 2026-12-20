@@ -58,6 +58,7 @@ struct GameView: View {
                         }
                     }
                 }
+                .withoutGlassBubble()
             }
 
             if vm.gameState.status == .paused {
