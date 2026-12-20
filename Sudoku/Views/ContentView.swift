@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var showOverwriteAlert = false
     @State private var showDifficultyCards = false
     @State private var stats = StatsStore.load()
+    @State private var hapticsOn = Haptics.isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -47,6 +48,12 @@ struct ContentView: View {
             .scrollBounceBehavior(.basedOnSize)
             }
             .background(Theme.background.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    hapticsButton
+                }
+                .withoutGlassBubble()
+            }
             .onAppear {
                 savedGame = GamePersistence.load()
                 stats = StatsStore.load()
@@ -62,6 +69,26 @@ struct ContentView: View {
             }
         }
         .tint(Theme.bronzeText)
+    }
+
+    /// Turns vibration in the game on or off. A tap confirms turning it on.
+    private var hapticsButton: some View {
+        Button {
+            hapticsOn.toggle()
+            Haptics.isEnabled = hapticsOn
+            if hapticsOn { Haptics.play(.toggle) }
+        } label: {
+            Image(systemName: hapticsOn ? "iphone.radiowaves.left.and.right" : "iphone.slash")
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .accessibilityLabel("Haptics")
+        .accessibilityValue(hapticsOn ? "On" : "Off")
+        .accessibilityHint("Vibration when you play")
+        .accessibilityIdentifier("haptics-toggle")
+        .accessibilityShowsLargeContentViewer {
+            Image(systemName: hapticsOn ? "iphone.radiowaves.left.and.right" : "iphone.slash")
+            Text(hapticsOn ? "Haptics on" : "Haptics off")
+        }
     }
 
     private var header: some View {

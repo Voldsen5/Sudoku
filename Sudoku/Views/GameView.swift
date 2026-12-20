@@ -18,7 +18,7 @@ struct GameView: View {
             VStack(spacing: 16) {
                 header
                     .padding(.horizontal)
-                    .accessibilityHidden(isOverlayShown)
+                    .accessibilityHidden(isOverlayShown || vm.isHintSpotlit)
 
                 BoardView(vm: vm)
                     .padding(.horizontal, 8)
@@ -30,6 +30,12 @@ struct GameView: View {
 
                 if let message = vm.hintMessage {
                     HintBanner(message: message)
+                        .anchorPreference(key: SpotlightHoles.self, value: .bounds) {
+                            [SpotlightHole(anchor: $0) { banner in
+                                RoundedRectangle(cornerRadius: Theme.tileRadius + 3)
+                                    .path(in: banner.insetBy(dx: -3, dy: -3))
+                            }]
+                        }
                         .padding(.horizontal)
                         .accessibilityHidden(isOverlayShown)
                         .transition(.opacity)
@@ -37,14 +43,28 @@ struct GameView: View {
 
                 if vm.gameState.status == .playing || vm.gameState.status == .paused {
                     NumberPadView(vm: vm)
-                        .accessibilityHidden(isOverlayShown)
+                        .accessibilityHidden(isOverlayShown || vm.isHintSpotlit)
                 }
 
                 Spacer()
             }
             .padding(.top, 8)
+            // While a hint is explained, dim everything but its cell and the
+            // explanation; a tap anywhere closes it.
+            .overlayPreferenceValue(SpotlightHoles.self) { holes in
+                GeometryReader { proxy in
+                    if vm.isHintSpotlit {
+                        Spotlight(
+                            holes: holes.map { $0.path(proxy[$0.anchor]) },
+                            onDismiss: vm.dismissHint
+                        )
+                        .transition(.opacity)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.25), value: vm.isHintSpotlit)
+            }
             .animation(.easeInOut(duration: 0.2), value: vm.hintMessage)
-            .brandNavigationTitle(vm.gameState.difficulty.displayName)
+            .brandNavigationTitle(vm.gameState.difficulty.displayName, dimmed: vm.isHintSpotlit)
             .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -56,6 +76,8 @@ struct GameView: View {
                             Image(systemName: "chevron.left")
                             Text("Menu")
                         }
+                        .opacity(vm.isHintSpotlit ? Theme.spotlightDimmedOpacity : 1)
+                        .animation(.easeInOut(duration: 0.25), value: vm.isHintSpotlit)
                     }
                 }
                 .withoutGlassBubble()
@@ -114,6 +136,7 @@ struct GameView: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35),
                    value: vm.gameState.status == .won)
         .task {
+            Haptics.prepare()
             if vm.isResumed {
                 vm.startTimer()
             } else {
@@ -122,6 +145,7 @@ struct GameView: View {
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase != .active { vm.pauseIfPlaying() }
+            if newPhase == .active { Haptics.prepare() }
             if newPhase == .background { vm.persist() }
         }
         .onChange(of: vm.hintMessage) { _, message in
@@ -166,6 +190,52 @@ struct GameView: View {
         // lives show the large content viewer on a long press instead.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityShowsLargeContentViewer()
+    }
+}
+
+/// A cut-out in the hint spotlight: the hinted cell or the explanation.
+/// `path` draws it from where `anchor` lands on screen.
+struct SpotlightHole: Sendable {
+    let anchor: Anchor<CGRect>
+    let path: @Sendable (CGRect) -> Path
+}
+
+struct SpotlightHoles: PreferenceKey {
+    static let defaultValue: [SpotlightHole] = []
+    static func reduce(value: inout [SpotlightHole], nextValue: () -> [SpotlightHole]) {
+        value.append(contentsOf: nextValue())
+    }
+}
+
+/// Dims the screen except for `holes`. Taps on the dimmed part close the
+/// hint; taps in a hole reach what is underneath.
+private struct Spotlight: View {
+    let holes: [Path]
+    let onDismiss: () -> Void
+
+    var body: some View {
+        let shape = SpotlightShape(holes: holes)
+        shape
+            .fill(Theme.background.opacity(Theme.spotlightDim), style: FillStyle(eoFill: true))
+            .contentShape(shape, eoFill: true)
+            .onTapGesture(perform: onDismiss)
+            .accessibilityElement()
+            .accessibilityLabel("Close hint")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("hint-dismiss")
+            .accessibilityAction { onDismiss() }
+            .accessibilityAction(.escape) { onDismiss() }
+    }
+}
+
+private struct SpotlightShape: Shape {
+    let holes: [Path]
+
+    func path(in rect: CGRect) -> Path {
+        // Reaches well past the edges so the safe areas are dimmed too.
+        var path = Path(rect.insetBy(dx: -1000, dy: -1000))
+        for hole in holes { path.addPath(hole) }
+        return path
     }
 }
 

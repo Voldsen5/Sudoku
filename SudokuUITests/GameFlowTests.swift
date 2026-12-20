@@ -131,16 +131,26 @@ final class GameFlowTests: SudokuUITestCase {
         expectLabel(hint, contains: "1 left", "Hard doesn't start with one hint")
 
         hint.tap()
-        // Wait for the hint to land before looking for its explanation; on a
-        // busy machine (parallel test clones) the banner can take a moment.
-        expectLabel(hint, contains: "0 left", "The hint count didn't go down")
+        // On a busy machine (parallel test clones) the banner can take a moment.
         let banner = app.descendants(matching: .any)["hint-banner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 8), "A hint shows no explanation")
         XCTAssertFalse(banner.label.isEmpty, "The hint explanation is empty")
         add(XCTAttachment(string: "Hint banner: \(banner.label)"))
+        // The spotlight leaves only the hinted cell, the explanation and a
+        // way to close it within reach.
         XCTAssertTrue(element(app, labelContains: ", hint").exists, "No cell is marked as a hint")
+        XCTAssertTrue(app.descendants(matching: .any)["hint-dismiss"].exists, "No way to close the hint")
         attachScreenshot(app, "Hint")
 
+        // The pad is dimmed under the spotlight: tapping a key there only
+        // closes the hint and doesn't enter anything.
+        let erase = app.buttons["Erase"]
+        let before = cell(app, 0, 0).label
+        digitKey(app, 5).tap()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 3), "Tapping outside didn't close the hint")
+        XCTAssertEqual(cell(app, 0, 0).label, before)
+        XCTAssertTrue(erase.exists)
+        expectLabel(hint, contains: "0 left", "The hint count didn't go down")
         XCTAssertFalse(hint.isEnabled, "Hint is still enabled with none left")
     }
 
@@ -211,5 +221,20 @@ final class GameFlowTests: SudokuUITestCase {
         alert.buttons["Abandon & Start New"].tap()
         XCTAssertTrue(difficultyCard(app, "Easy").waitForExistence(timeout: 3), "Abandoning didn't open the picker")
         XCTAssertFalse(resumeCard(app).exists, "The abandoned game can still be resumed")
+    }
+
+    @MainActor
+    func testHapticsSwitchRemembersItsSetting() {
+        var app = launch()
+        let toggle = app.buttons["haptics-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "No haptics button on the menu")
+        XCTAssertEqual(toggle.value as? String, "On")
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "Off")
+        attachScreenshot(app, "Menu, haptics off")
+        app.terminate()
+        app = launch(reset: false)
+        XCTAssertTrue(app.buttons["haptics-toggle"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["haptics-toggle"].value as? String, "Off", "Haptics came back on after a relaunch")
     }
 }
