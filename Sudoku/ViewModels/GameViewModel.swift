@@ -67,9 +67,23 @@ final class GameViewModel {
     }
 
     func selectCell(row: Int, col: Int) {
+        if row != gameState.selectedRow || col != gameState.selectedCol {
+            Haptics.play(.select)
+        }
         gameState.selectedRow = row
         gameState.selectedCol = col
         hintMessage = nil
+    }
+
+    /// Closes the hint's explanation and the spotlight with it.
+    func dismissHint() {
+        hintMessage = nil
+    }
+
+    /// While a hint is explained, everything but its cell and the
+    /// explanation is dimmed.
+    var isHintSpotlit: Bool {
+        hintMessage != nil && gameState.status == .playing
     }
 
     func enterValue(_ digit: Int) {
@@ -87,7 +101,7 @@ final class GameViewModel {
             } else {
                 board[row, col].pencilMarks.insert(digit)
             }
-            Haptics.tap()
+            Haptics.play(.note)
         } else {
             // Ignore re-tapping the digit already in the cell (e.g. an accidental
             // double tap on a wrong guess) so it can't cost a second heart.
@@ -102,8 +116,7 @@ final class GameViewModel {
                 board[row, col].isWrong = false
                 clearWrongEntries()
                 eliminatePencilMark(digit, fromPeersOf: row, col: col)
-                Haptics.tap()
-                checkWin()
+                playPlacement(at: row, col: col)
             } else {
                 board[row, col].isWrong = true
                 gameState.mistakeCount += 1
@@ -113,7 +126,7 @@ final class GameViewModel {
                     GamePersistence.clear()
                     stopTimer()
                 }
-                Haptics.error()
+                Haptics.play(gameState.status == .lost ? .gameOver : .mistake)
             }
         }
     }
@@ -130,11 +143,12 @@ final class GameViewModel {
         board[row, col].value = nil
         board[row, col].pencilMarks = []
         board[row, col].isWrong = false
-        Haptics.tap()
+        Haptics.play(.remove)
     }
 
     func togglePencilMode() {
         gameState.isPencilMode.toggle()
+        Haptics.play(.toggle)
     }
 
     /// How many more of `digit` the player still has to place correctly.
@@ -159,7 +173,7 @@ final class GameViewModel {
             gameState.selectedRow = row
             gameState.selectedCol = col
             hintMessage = "Your notes here rule out the correct number. Take another look."
-            Haptics.tap()
+            Haptics.play(.select)
             return
         }
 
@@ -189,15 +203,14 @@ final class GameViewModel {
         gameState.selectedRow = row
         gameState.selectedCol = col
         hintMessage = message
-        Haptics.tap()
-        checkWin()
+        playPlacement(at: row, col: col)
     }
 
     func undo() {
         guard gameState.status == .playing, let previous = history.popLast() else { return }
         board = previous
         hintMessage = nil
-        Haptics.tap()
+        Haptics.play(.remove)
     }
 
     func togglePause() {
@@ -297,6 +310,19 @@ final class GameViewModel {
         }
     }
 
+    /// After a correct digit at (row, col): the win ripple if it solved the
+    /// puzzle, a pulse for each row, column, box or digit it finished, or
+    /// else a plain tap.
+    private func playPlacement(at row: Int, col: Int) {
+        let units = board.unitsCompleted(at: row, col: col)
+        checkWin()
+        if gameState.status == .won {
+            Haptics.play(.win)
+        } else {
+            Haptics.play(units > 0 ? .completed(units: units) : .place)
+        }
+    }
+
     private func checkWin() {
         if board.isSolved {
             gameState.status = .won
@@ -305,7 +331,6 @@ final class GameViewModel {
                 seconds: gameState.elapsedSeconds
             )
             GamePersistence.clear()
-            Haptics.success()
             stopTimer()
         }
     }

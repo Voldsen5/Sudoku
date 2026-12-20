@@ -22,6 +22,7 @@ struct SudokuApp: App {
         guard let defaults = UserDefaults(suiteName: suite) else { return }
         GamePersistence.defaults = defaults
         StatsStore.defaults = defaults
+        Haptics.defaults = defaults
     }
     #endif
 

@@ -74,6 +74,10 @@ enum Theme {
         style: .continuous
     )
     static let tileRadius: CGFloat = 18
+    /// How much of the background shows through the hint spotlight's dimming,
+    /// and how faded the bar items are under it.
+    static let spotlightDim = 0.8
+    static let spotlightDimmedOpacity = 0.3
     static let keyRadius: CGFloat = 14
 
     // MARK: - Type
@@ -258,13 +262,15 @@ extension View {
     }
 
     /// A screen's title in the navigation bar: lowercase Jost with a bronze
-    /// period, centred.
-    func brandNavigationTitle(_ title: String) -> some View {
+    /// period, centred. `dimmed` fades it while something else has focus.
+    func brandNavigationTitle(_ title: String, dimmed: Bool = false) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     BrandTitle(word: title)
+                        .opacity(dimmed ? Theme.spotlightDimmedOpacity : 1)
+                        .animation(.easeInOut(duration: 0.25), value: dimmed)
                 }
             }
     }

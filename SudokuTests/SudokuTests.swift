@@ -19,12 +19,15 @@ final class SudokuTests: XCTestCase {
         testDefaults.removePersistentDomain(forName: Self.suiteName)
         GamePersistence.defaults = testDefaults
         StatsStore.defaults = testDefaults
+        Haptics.defaults = testDefaults
+        Haptics.log = []
     }
 
     override func tearDown() {
         UserDefaults(suiteName: Self.suiteName)!.removePersistentDomain(forName: Self.suiteName)
         GamePersistence.defaults = .standard
         StatsStore.defaults = .standard
+        Haptics.defaults = .standard
         super.tearDown()
     }
 
@@ -159,6 +162,19 @@ final class SudokuTests: XCTestCase {
         XCTAssertFalse(message.contains("no single-step deduction"))
     }
 
+    func testHintSpotlightShowsWhilePlayingUntilClosed() async {
+        let vm = await newGame()
+        vm.useHint()
+        XCTAssertTrue(vm.isHintSpotlit)
+        vm.togglePause()
+        XCTAssertFalse(vm.isHintSpotlit, "The pause card replaces the spotlight")
+        vm.togglePause()
+        XCTAssertTrue(vm.isHintSpotlit)
+        vm.dismissHint()
+        XCTAssertFalse(vm.isHintSpotlit)
+        XCTAssertNil(vm.hintMessage)
+    }
+
     func testHintFlagsNotesThatRuleOutTheAnswer() async {
         let vm = await newGame()
         let (r, c) = emptyCells(vm)[0]
@@ -241,5 +257,71 @@ final class SudokuTests: XCTestCase {
         XCTAssertEqual(vm.gameState.status, .paused)
         vm.pauseIfPlaying()
         XCTAssertEqual(vm.gameState.status, .paused, "Must not toggle back to playing")
+    }
+
+    // MARK: - Haptics
+
+    func testEachMoveHasItsOwnFeel() async {
+        let vm = await newGame()
+        let empty = emptyCells(vm)
+        let (r, c) = empty[0]
+        Haptics.log = []
+
+        vm.selectCell(row: r, col: c)
+        vm.selectCell(row: r, col: c)   // the same cell again: no tick
+        vm.togglePencilMode()
+        vm.enterValue(1)
+        vm.togglePencilMode()
+        vm.erase()
+        vm.enterValue(wrongDigit(vm, r, c))
+        vm.undo()
+
+        XCTAssertEqual(Haptics.log, [.select, .toggle, .note, .toggle, .remove, .mistake, .remove])
+    }
+
+    func testThirdMistakeFeelsDifferentFromTheOthers() async {
+        let vm = await newGame()
+        for (r, c) in emptyCells(vm).prefix(3) {
+            vm.selectCell(row: r, col: c)
+            vm.enterValue(wrongDigit(vm, r, c))
+        }
+        XCTAssertEqual(Haptics.log.filter { $0 != .select }, [.mistake, .mistake, .gameOver])
+    }
+
+    func testCorrectDigitsTapPulseOnFinishedUnitsAndRippleOnTheWin() async {
+        let vm = await newGame()
+        for (r, c) in emptyCells(vm) {
+            vm.selectCell(row: r, col: c)
+            vm.enterValue(vm.board.solution[r][c])
+        }
+        let moves = Haptics.log.filter { $0 != .select }
+        XCTAssertEqual(moves.last, .win, "Solving the puzzle should end on the win ripple")
+        XCTAssertEqual(moves.filter { $0 == .win }.count, 1)
+        XCTAssertTrue(moves.contains(.place))
+        XCTAssertTrue(moves.contains { if case .completed = $0 { true } else { false } },
+                      "Filling a whole board must finish some rows, columns or boxes on the way")
+    }
+
+    func testUnitsCompletedCountsRowColumnBoxAndDigit() async {
+        let vm = await newGame()
+        var board = vm.board
+        for r in 0..<9 { for c in 0..<9 { board[r, c].value = board.solution[r][c] } }
+        board[0, 0].value = nil
+        board[1, 1].value = nil
+
+        board[0, 0].value = board.solution[0][0]
+        // Row 0, column 0 and every copy of (0, 0)'s digit are now in place;
+        // box 0 still waits for (1, 1), which holds a different digit.
+        XCTAssertEqual(board.unitsCompleted(at: 0, col: 0), 3)
+
+        board[1, 1].value = board.solution[1][1]
+        XCTAssertEqual(board.unitsCompleted(at: 1, col: 1), 4)
+    }
+
+    func testHapticsCanBeTurnedOffAndStayOff() {
+        XCTAssertTrue(Haptics.isEnabled, "Haptics should be on by default")
+        Haptics.isEnabled = false
+        XCTAssertFalse(Haptics.isEnabled)
+        XCTAssertEqual(UserDefaults(suiteName: Self.suiteName)!.object(forKey: "hapticsEnabled") as? Bool, false)
     }
 }
